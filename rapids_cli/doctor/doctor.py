@@ -84,6 +84,7 @@ def doctor_check(
     with console.status("[bold green]Running checks...") as ui_status:
         for i, check_fn in enumerate(checks):
             error = None
+            value = None
             caught_warnings = None
             ui_status.update(f"Running [{i+1}/{len(checks)}] {check_fn.__name__}")
 
