@@ -3,6 +3,8 @@
 import warnings
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from rapids_cli.doctor.doctor import CheckResult, doctor_check
 
 
@@ -64,6 +66,37 @@ def test_doctor_check_with_failure(capsys):
 
     captured = capsys.readouterr()
     assert "failing_check failed" in captured.out
+
+
+@pytest.mark.parametrize(
+    "checks",
+    [
+        [mock_failing_check, mock_passing_check],
+        [mock_passing_check, mock_failing_check],
+    ],
+)
+def test_doctor_check_raising_check_has_no_value(checks, capsys):
+    """Test that a raising check is reported and does not get a value."""
+    mock_eps = []
+    for check in checks:
+        mock_ep = MagicMock()
+        mock_ep.value = f"test.module:{check.__name__}"
+        mock_ep.load.return_value = check
+        mock_eps.append(mock_ep)
+
+    with (
+        patch("rapids_cli.doctor.doctor.entry_points", return_value=mock_eps),
+        patch("rapids_cli.doctor.doctor.CheckResult", wraps=CheckResult) as spy,
+    ):
+        result = doctor_check(verbose=False, dry_run=False)
+        assert result is False
+
+    values = {c.kwargs["name"]: c.kwargs["value"] for c in spy.call_args_list}
+    assert values == {
+        "mock_passing_check": "Check passed",
+        "mock_failing_check": None,
+    }
+    assert "mock_failing_check failed" in capsys.readouterr().out
 
 
 def test_doctor_check_verbose(capsys):
