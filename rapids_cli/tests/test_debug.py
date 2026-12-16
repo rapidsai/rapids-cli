@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 import json
+import sys
 from unittest.mock import patch
 
 from rapids_cli.debug.debug import (
@@ -44,6 +45,11 @@ def test_gather_command_output_with_fallback():
 def test_gather_command_output_no_fallback():
     result = gather_command_output(["nonexistent_command"])
     assert result is None
+
+
+def test_gather_command_output_nonzero_exit():
+    result = gather_command_output([sys.executable, "-c", "raise SystemExit(23)"])
+    assert result == f"{sys.executable} -c raise SystemExit(23) failed with exit code 23"
 
 
 def test_gather_tools():

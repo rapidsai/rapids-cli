@@ -47,11 +47,13 @@ def gather_package_versions():
 def gather_command_output(
     command: list[str], fallback_output: str | None = None
 ) -> str | None:
-    """Return command output."""
+    """Return command output or a diagnostic for a failed command."""
     try:
         return subprocess.check_output(command, text=True).strip()
     except FileNotFoundError:
         return fallback_output
+    except subprocess.CalledProcessError as error:
+        return f"{' '.join(command)} failed with exit code {error.returncode}"
 
 
 def gather_tools():
